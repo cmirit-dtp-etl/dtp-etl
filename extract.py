@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 import re
 import time
@@ -34,6 +35,7 @@ class DTPClient:
     :param timeout: таймаут одного HTTP-запроса, сек.
     :param retry_delay: пауза между попытками при 404, сек.
     :param session: опциональная requests.Session (для тестов/моков).
+    :param console_output: печатать ли полученные карточки в консоль.
     """
 
     def __init__(
@@ -44,6 +46,7 @@ class DTPClient:
         timeout: float = 30.0,
         retry_delay: float = 1.0,
         session: requests.Session | None = None,
+        console_output: bool = True,
     ) -> None:
         if not api_url:
             raise ValueError("api_url must not be empty")
@@ -59,6 +62,7 @@ class DTPClient:
         self.timeout: float = timeout
         self.retry_delay: float = retry_delay
         self._session: requests.Session = session or requests.Session()
+        self.console_output: bool = console_output
 
         self.current_month: str | None = None
 
@@ -115,6 +119,11 @@ class DTPClient:
                     self.max_404_attempts,
                     month,
                 )
+                if self.console_output:
+                    print(
+                        f"[DTPClient] За {month} данных нет "
+                        f"(404 после {self.max_404_attempts} попыток)."
+                    )
                 return []
 
             if response.status_code >= 400:
@@ -162,7 +171,7 @@ class DTPClient:
     def _parse_payload(self, payload: Any, month: str) -> list[DTPCard]:
         try:
             raw_cards = self._extract_raw_cards(payload)
-            return [DTPCard.from_raw(raw) for raw in raw_cards]
+            cards = [DTPCard.from_raw(raw) for raw in raw_cards]
         except (ValidationError, DTPResponseValidationError) as exc:
             logger.error(
                 "Ошибка валидации ответа ГИБДД за %s: %s", month, exc
@@ -170,6 +179,28 @@ class DTPClient:
             raise DTPResponseValidationError(
                 f"Response validation failed for month {month}"
             ) from exc
+
+        if self.console_output:
+            self._print_cards(cards, month)
+
+        return cards
+
+    def _print_cards(self, cards: list[DTPCard], month: str) -> None:
+        """Печать полученных карточек в консоль."""
+        if not cards:
+            print(f"[DTPClient] За {month} карточек ДТП не найдено.")
+            return
+
+        print(f"[DTPClient] Получено карточек ДТП за {month}: {len(cards)}")
+        for idx, card in enumerate(cards, start=1):
+            print(f"--- Карточка #{idx} ---")
+            print(
+                json.dumps(
+                    card.model_dump(mode="json"),
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            )
 
     @staticmethod
     def _extract_raw_cards(payload: Any) -> list[RawDTPCard]:
