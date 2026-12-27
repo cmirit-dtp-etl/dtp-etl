@@ -1,0 +1,36 @@
+# Виртуальные окружения
+.venv/
+venv/
+env/
+
+# Секреты и локальные настройки (оставляем только .env.example)
+.env
+.env.*
+!.env.example
+
+# Кэш и скомпилированные файлы Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Кэш линтеров, тестов и типизации
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Логи и временные файлы данных (если ETL сохраняет выгрузки или отчёты)
+*.log
+logs/
+data/
+tmp/
+*.csv
+*.xlsx
+
+# Настройки IDE и системный мусор
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
