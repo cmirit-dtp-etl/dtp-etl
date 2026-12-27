@@ -1,9 +1,12 @@
 from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import ClassVar
 
 ENV_PATH = Path(__file__).resolve().parent.parent
 
 class Settings(BaseSettings):
+   
+    
     db_dsn: str
     api_url: str
 

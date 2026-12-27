@@ -1,4 +1,6 @@
 from pydantic import AliasPath, BaseModel, ConfigDict, Field
+from dataclasses import dataclass
+from datetime import datetime, date
 
 
 class BaseGibddModel(BaseModel):
@@ -54,3 +56,54 @@ class GibddResponseSchema(BaseModel):
             "results", "region_list", 0, "pok_list", 0, "result", 0, "dtpcardlist", "info_dtp"
         ),
     )
+
+@dataclass(slots=True)
+class DtpRecord:
+    """Модель ДТП в нормализованном виде для вставки в БД"""
+
+    lon: float | None
+    lat: float | None
+    id: int
+    tags: list[str]
+    light: str
+    region: str
+    scheme: str
+    address: str
+    weather: list[str]
+    category: str
+    datetime: datetime
+    severity: str
+    dead_count: int
+    injured_count: int
+    parent_region: str
+    participants_count: int
+    participant_categories: list[str]
+    mounth: str
+    day: str
+    houre: int
+    year: int
+    easy: int
+    hard: int
+    death: int
+
+
+@dataclass(frozen=True)
+class DateRange:
+    """Замкнутый интервал дат [start, end]."""
+    start: date
+    end: date
+
+    def __post_init__(self) -> None:
+        if self.start > self.end:
+            raise ValueError(f"start {self.start} > end {self.end}")
+
+
+@dataclass(frozen=True)
+class YearMonth:
+    """Месяц — единица работы ETL (API отдаёт данные по месяцам)."""
+    year: int
+    month: int
+
+    def __post_init__(self) -> None:
+        if not (1 <= self.month <= 12):
+            raise ValueError(f"month must be 1..12, got {self.month}")
