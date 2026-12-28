@@ -26,6 +26,20 @@ class ETLService:
         months = self.plan(last_date, today)          # list[YearMonth]
         return self._execute(months)
 
+    def run_range(self, start_date: date, end_date: date) -> SyncResult:
+        """Загрузить произвольный диапазон дат (месяцы от start_date до end_date).
+
+        start_date/end_date — границы диапазона (date).
+        Месяцы: от месяца start_date до месяца end_date включительно.
+        """
+        if start_date > end_date:
+            raise ValueError(f"start_date {start_date} > end_date {end_date}")
+
+        start = YearMonth(start_date.year, start_date.month)
+        end = YearMonth(end_date.year, end_date.month)
+        months = self._months_between(start, end)
+        return self._execute(months)
+
     def run_month(self, year: int, month: int) -> SyncResult:
         """Загрузить конкретный месяц целиком (без get_date_range)."""
         return self._execute([YearMonth(year, month)])
@@ -40,7 +54,7 @@ class ETLService:
 
         date_from = date(months[0].year, months[0].month, 1) if months else None
         date_to = date(months[-1].year, months[-1].month, 1) if months else None
-        #journal_id = self._repo.journal_start(date_from, date_to)
+        journal_id = self._repo.journal_start(date_from, date_to) 
 
         print(f"start: {len(months)} month(s), {date_from}..{date_to}")
 
@@ -53,27 +67,27 @@ class ETLService:
         except DomainError as e:
             duration_ms = int((time.monotonic() - started) * 1000)
             status = "partial" if processed > 0 else "failed"
-            # self._repo.journal_finish(
-            #     journal_id,
-            #     status=status,
-            #     processed=processed,
-            #     ranges_count=len(months),
-            #     error=str(e),
-            #     duration_ms=duration_ms,
-            # )
+            self._repo.journal_finish(
+                journal_id,
+                status=status,
+                processed=processed,
+                ranges_count=len(months),
+                error=str(e),
+                duration_ms=duration_ms,
+            )
             print(f"sync {status}: processed={processed}/{len(months)}, error={e}")
             raise
         finally:
             self._fetcher.close()
 
         duration_ms = int((time.monotonic() - started) * 1000)
-        # self._repo.journal_finish(
-        #     journal_id,
-        #     status="success",
-        #     processed=processed,
-        #     ranges_count=len(months),
-        #     duration_ms=duration_ms,
-        # )
+        self._repo.journal_finish(
+            journal_id,
+            status="success",
+            processed=processed,
+            ranges_count=len(months),
+            duration_ms=duration_ms,
+        )
         print(f"done: processed={processed}, duration={duration_ms}ms")
         return SyncResult(processed=processed, months=months)
 

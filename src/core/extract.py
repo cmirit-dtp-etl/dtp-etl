@@ -10,7 +10,7 @@ from tenacity import (
 
 from core.errors import SourceError
 from core.models import GibddResponseSchema, DtpCardSchema
-
+from core.consts import NOT_FOUND_RETRIES
 
 class DtpFetcher:
     """HTTP-адаптер к API ГИБДД. Структурно реализует Fetcher (fetch_month)."""
@@ -27,7 +27,7 @@ class DtpFetcher:
         try:
             parsed = GibddResponseSchema.model_validate(response.json())
         except ValidationError as e:
-            raise SourceError(f"bad API response: validation {e.errors}") from e
+            raise SourceError(f"Response validation failed") from e
 
         records = parsed.info_dtp
         print(f"fetched {len(records)} cards for {year:04d}-{month:02d}")
@@ -35,8 +35,8 @@ class DtpFetcher:
 
     # Получение ответа от API с повторами при ошибках
     @retry(
-        stop=stop_after_attempt(3),
-        wait=wait_exponential(min=1, max=10),
+        stop=stop_after_attempt(NOT_FOUND_RETRIES),
+        wait=wait_exponential(min=3, max=10),
         retry=retry_if_exception_type(SourceError),
         reraise=True,
     )
